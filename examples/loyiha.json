@@ -1,0 +1,22 @@
+{
+  "clips": [
+    {"src": "video1.mp4", "start": 2, "end": 8, "look": "vivid",
+     "transition": {"type": "slideleft", "duration": 0.5}},
+    {"src": "video2.mp4", "speed": 2, "effects": ["vignette"],
+     "transition": {"type": "circleopen", "duration": 0.6}},
+    {"src": "rasm.jpg", "duration": 3, "ken_burns": true, "fade_out": 0.5}
+  ],
+  "texts": [
+    {"text": "Salom, do'stlar!", "start": 0.3, "end": 3, "style": "box", "size": 72,
+     "y": "center", "animation": "slide_up"}
+  ],
+  "overlays": [
+    {"src": "logo.png", "width": 0.18, "x": "right", "y": "top", "opacity": 0.85}
+  ],
+  "audio": [
+    {"src": "musiqa.mp3", "volume": 0.35, "fade_in": 1, "fade_out": 2, "loop": true, "duck": true}
+  ],
+  "captions": {"auto": true, "language": "uz", "model": "small", "max_words": 3, "uppercase": true},
+  "output": {"preset": "tiktok", "fit": "blur", "fps": 30, "quality": "high", "format": "mp4",
+             "loudnorm": true}
+}
