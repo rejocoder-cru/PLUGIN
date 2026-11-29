@@ -8,8 +8,8 @@ version = "0.1.0"
 description = "FFmpeg asosidagi hammasi-bir-joyda video montaj dasturi (VN + CapCut imkoniyatlari)"
 readme = "README.md"
 requires-python = ">=3.10"
-# PySide6-Essentials has QtWidgets + QtMultimedia without the ~200 MB WebEngine add-ons
-dependencies = ["PySide6-Essentials>=6.5"]
+# Essentials (QtWidgets) + Addons (QtMultimedia), without the ~200 MB WebEngine/Pdf packages
+dependencies = ["PySide6-Essentials>=6.5", "PySide6-Addons>=6.5"]
 
 [project.optional-dependencies]
 # faster-whisper 1.2 breaks with PyAV >= 17 (open() got unexpected kwarg metadata_errors)
