@@ -82,7 +82,18 @@ def transcribe(audio_path: str, model: str = "small", language: Optional[str] = 
         raise RuntimeError(
             "Avto-subtitr uchun 'faster-whisper' kerak: pip install \"montaj[captions]\""
         ) from e
-    wm = WhisperModel(model, device="auto", compute_type="int8")
+    try:
+        return _run_whisper(WhisperModel, "auto", audio_path, model, language, progress)
+    except RuntimeError as e:
+        # device="auto" picks CUDA whenever a GPU is visible, but fails later if the CUDA
+        # libraries (cuBLAS/cuDNN) are missing. Fall back to the CPU.
+        if not any(k in str(e).lower() for k in ("cuda", "cublas", "cudnn")):
+            raise
+        return _run_whisper(WhisperModel, "cpu", audio_path, model, language, progress)
+
+
+def _run_whisper(WhisperModel, device, audio_path, model, language, progress) -> list[Word]:
+    wm = WhisperModel(model, device=device, compute_type="int8")
     segments, info = wm.transcribe(audio_path, language=language or None,
                                    word_timestamps=True, vad_filter=True)
     words: list[Word] = []
@@ -95,6 +106,19 @@ def transcribe(audio_path: str, model: str = "small", language: Optional[str] = 
         if progress and dur:
             progress(min(1.0, seg.end / dur))
     return words
+
+
+_UZ_MAP = str.maketrans({"ş": "sh", "Ş": "Sh", "ç": "ch", "Ç": "Ch", "ğ": "g'", "Ğ": "G'",
+                         "ı": "i", "İ": "I", "ü": "u", "Ü": "U", "ö": "o'", "Ö": "O'",
+                         "ä": "a", "Ä": "A", "ə": "a", "Ə": "A"})
+
+
+def normalize_uz(text: str) -> str:
+    """Whisper often writes Uzbek with Turkish/Azerbaijani letters (ş, ü, ı...).
+
+    Map them to the official Uzbek Latin alphabet (sh, u, i...).
+    """
+    return text.translate(_UZ_MAP)
 
 
 def group_words(words: list[Word], max_words: int = 4, max_gap: float = 0.8) -> list[Cue]:
@@ -194,6 +218,8 @@ def project_cues(project: Project, plan, workdir: str,
         part = transcribe(wav, cap.model, cap.language,
                           progress=(lambda f, n=n: progress((n + f) / len(usable))) if progress else None)
         sp = cp.clip.speed
+        if (cap.language or "").lower() == "uz":
+            part = [Word(w.start, w.end, normalize_uz(w.text)) for w in part]
         for w in part:
             s, e = cp.offset + w.start / sp, cp.offset + w.end / sp
             if s < cp.offset + cp.dur:
