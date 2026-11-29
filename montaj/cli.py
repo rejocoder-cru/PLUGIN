@@ -150,6 +150,8 @@ def cmd_transcribe(a):
         wav = str(Path(td) / "a.wav")
         ff.run(["-i", a.input, "-vn", "-ac", "1", "-ar", "16000", wav])
         words = capmod.transcribe(wav, a.model, a.language)
+    if (a.language or "").lower() == "uz":
+        words = [capmod.Word(w.start, w.end, capmod.normalize_uz(w.text)) for w in words]
     cues = capmod.group_words(words, a.max_words)
     capmod.write_srt(cues, a.output)
     print(f"Saqlandi: {a.output} ({len(cues)} ta subtitr)")

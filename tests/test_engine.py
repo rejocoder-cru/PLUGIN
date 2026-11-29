@@ -215,3 +215,40 @@ def test_auto_captions_pipeline(tmp_path, media, monkeypatch):
     # third clip runs at 2x: word at 0.2 s in the source lands at offset + 0.1
     assert capmod._ass_ts(third + 0.1) in ass
     assert ff.probe(tmp_path / "cap.mp4").duration == pytest.approx(plan.duration, abs=0.15)
+
+
+def test_filter_script_args_by_version(monkeypatch):
+    monkeypatch.setattr(ff, "major_version", lambda: 6)
+    assert ff.filter_script_args("g.txt") == ["-filter_complex_script", "g.txt"]
+    for v in (7, 9, None):  # None = git build
+        monkeypatch.setattr(ff, "major_version", lambda v=v: v)
+        assert ff.filter_script_args("g.txt") == ["-/filter_complex", "g.txt"]
+
+
+def test_whisper_falls_back_to_cpu(monkeypatch):
+    import types
+    from montaj import captions as capmod
+    devices = []
+
+    class FakeModel:
+        def __init__(self, model, device, compute_type):
+            devices.append(device)
+            self.device = device
+
+        def transcribe(self, *a, **k):
+            def gen():
+                if self.device == "auto":
+                    raise RuntimeError("Library cublas64_12.dll is not found or cannot be loaded")
+                w = types.SimpleNamespace(word=" salom", start=0.1, end=0.5)
+                yield types.SimpleNamespace(words=[w], end=0.5)
+            return gen(), types.SimpleNamespace(duration=1.0)
+
+    monkeypatch.setitem(sys.modules, "faster_whisper", types.SimpleNamespace(WhisperModel=FakeModel))
+    words = capmod.transcribe("x.wav")
+    assert devices == ["auto", "cpu"] and [w.text for w in words] == ["salom"]
+
+
+def test_normalize_uz():
+    from montaj.captions import normalize_uz
+    assert normalize_uz("qaytni alışlaringiz") == "qaytni alishlaringiz"
+    assert normalize_uz("bügün çiroyli ğalaba ı") == "bugun chiroyli g'alaba i"

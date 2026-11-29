@@ -130,6 +130,36 @@ def probe(path: str | os.PathLike) -> MediaInfo:
     return info
 
 
+_VERSION_CACHE: dict[str, Optional[int]] = {}
+
+
+def major_version() -> Optional[int]:
+    """Major version of the ffmpeg binary (None for git builds like 'N-12345-g...')."""
+    exe = find_binary("ffmpeg")
+    if exe not in _VERSION_CACHE:
+        import re
+        try:
+            out = subprocess.run([exe, "-hide_banner", "-version"], capture_output=True,
+                                 text=True, **_no_window_flags()).stdout
+            m = re.search(r"ffmpeg version n?(\d+)\.", out)
+            _VERSION_CACHE[exe] = int(m.group(1)) if m else None
+        except OSError:
+            _VERSION_CACHE[exe] = None
+    return _VERSION_CACHE[exe]
+
+
+def filter_script_args(path: str) -> list[str]:
+    """Read the filter graph from a file.
+
+    ``-filter_complex_script`` was removed in FFmpeg 8; FFmpeg 7+ reads any option's value
+    from a file with the ``-/option`` prefix instead. Git builds count as new.
+    """
+    v = major_version()
+    if v is not None and v < 7:
+        return ["-filter_complex_script", path]
+    return ["-/filter_complex", path]
+
+
 ProgressCb = Callable[[float], None]
 
 

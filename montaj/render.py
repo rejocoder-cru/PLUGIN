@@ -515,7 +515,7 @@ class Renderer:
         args: list[str] = []
         for inp in self._inputs:
             args += inp
-        args += ["-filter_complex_script", "graph.txt", *maps, "-t", _f(total),
+        args += [*ff.filter_script_args("graph.txt"), *maps, "-t", _f(total),
                  os.path.abspath(out)]
         return args, graph
 
