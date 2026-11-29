@@ -174,7 +174,11 @@ class MainWindow(QMainWindow):
         mv.setContentsMargins(4, 4, 4, 4)
         self.preview_label = QLabel("Ko'rish")
         mv.addWidget(self.preview_label)
-        if HAS_MM:
+        # Audio output can crash on machines without any audio device (e.g. headless CI),
+        # so multimedia is skipped there; rendering and export still work.
+        use_mm = (HAS_MM and not os.environ.get("MONTAJ_NO_MULTIMEDIA")
+                  and QApplication.platformName() != "offscreen")
+        if use_mm:
             self.video = QVideoWidget()
             self.video.setMinimumSize(360, 240)
             self.player = QMediaPlayer(self)
